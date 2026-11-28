@@ -1,5 +1,6 @@
 import logging
-import ollama 
+
+import ollama
 
 logging.basicConfig(level=logging.INFO)
 

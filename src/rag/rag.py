@@ -1,9 +1,8 @@
-import logging 
+import logging
 import os
-from pathlib import Path
 
-import ollama
 import chromadb
+import ollama
 
 logging.basicConfig(level=logging.INFO)
 
@@ -39,6 +38,21 @@ def load_docs():
     for file in os.listdir(PATH_TO_DOCS):
         docs.append(read_file(PATH_TO_DOCS + file))
     return docs
+
+def get_chunks(text, chunk_size=500, overlap=100):
+
+    if chunk_size <= overlap:
+        raise ValueError(" chunk size must be greater than overlap ")
+    len_text = len(text)
+    chunked_text = []
+    for i in range(0, len_text, chunk_size - overlap):
+        if i + chunk_size < len_text:
+            chunked_text.append(text[i:i+chunk_size])
+        else:
+            chunked_text.append(text[i:])
+            break
+    return chunked_text
+
 
 def example_embed(input=INPUT):
 
