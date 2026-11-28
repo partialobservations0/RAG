@@ -1,4 +1,6 @@
 import logging 
+import os
+from pathlib import Path
 
 import ollama
 import chromadb
@@ -16,6 +18,27 @@ INPUT = [
     'The old man and the sea',
     'Quantum mechanics is tough to crack'
     ]
+
+#CWD = Path.cwd()
+CWD = os.getcwd()
+logger.info(CWD)
+PATH_TO_DOCS = os.path.join(CWD, 'docs/')
+logger.info(PATH_TO_DOCS)
+
+
+def read_file(file):
+    with open(file, 'r') as f:
+        lines = f.readlines()
+        role_line = lines[0]
+        role = role_line.split(':')[1].strip()
+        text = "".join(lines[1:])
+        return{'role': role, 'text': text, 'source': os.path.basename(file)}
+
+def load_docs():
+    docs = []
+    for file in os.listdir(PATH_TO_DOCS):
+        docs.append(read_file(PATH_TO_DOCS + file))
+    return docs
 
 def example_embed(input=INPUT):
 
@@ -51,4 +74,5 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    load_docs()
+    #main()
