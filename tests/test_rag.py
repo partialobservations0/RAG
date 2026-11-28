@@ -1,5 +1,6 @@
 from rag.rag import get_chunks
 
+
 def test_get_chunks():
     text = 'abcde'
     chunk_size = 1
