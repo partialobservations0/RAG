@@ -23,6 +23,7 @@ CWD = os.getcwd()
 logger.info(CWD)
 PATH_TO_DOCS = os.path.join(CWD, 'docs/')
 logger.info(PATH_TO_DOCS)
+ALLOWED = {"public":["public"], "hr":["public", "hr"]}
 
 
 def read_file(file):
@@ -61,7 +62,7 @@ def example_embed(input=INPUT):
             model = "mxbai-embed-large",
             input = d
         )
-        embeddings = response['embeddings']
+        embeddings = response["embeddings"]
         COLLECTION.add(
             ids = str(i),
             embeddings = embeddings,
@@ -81,6 +82,35 @@ def retrieve(query = "What animals are llamas related to"):
     data = results['documents'][0][0]
     return data
 
+def build_index(docs):
+
+    collection_policies = chromadb.Client().get_or_create_collection("policies_doc")
+    for doc in docs:
+        source,role = doc["source"],doc["role"] 
+        id = 0
+        for id, chunk in enumerate(get_chunks(doc["text"])):
+            response = ollama.embed("mxbai-embed-large", input=chunk)
+            embeddings = response["embeddings"]
+            ids = f"{source}-{id}"
+            collection_policies.add(ids = ids, embeddings=embeddings, documents=chunk, metadatas={
+                                                                                        'source':source,
+                                                                                        'role':role
+                                                                                        })
+    return collection_policies
+
+def search(collection, question, role, k=3):
+    response = ollama.embed(model='mxbai-embed-large', input=question)
+    q_vec = response["embeddings"]
+    results = collection.query(query_embeddings=q_vec,
+                               n_results=k,
+                               where={"role": {"$in": ALLOWED[role]}}
+    )
+    texts = results["documents"][0]
+    metas = results["metadatas"][0]
+    return [(text, meta["source"]) for text, meta in zip(texts, metas)]
+
+
+
 def main():
     example_embed(INPUT)
     data = retrieve()
@@ -88,5 +118,9 @@ def main():
 
 
 if __name__ == '__main__':
-    load_docs()
+    docs = load_docs()
+    c = build_index(docs)
     #main()
+    q = "What is the salary band for a senior engineer?"
+    print("public:", [src for _, src in search(c, q, "public")])
+    print("hr:    ", [src for _, src in search(c, q, "hr")])
